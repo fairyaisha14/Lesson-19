@@ -44,7 +44,7 @@ def tokensize(message):
 # -----------------------------------------------------------------
 # Step 3: Add up the weights of every spam word in the meassage
 # -----------------------------------------------------------------
-def score_message(message):
+def spam_score(message):
     score = 0
     for word in tokensize(message):
         score += SPAM_WORDS.get(word, 0)
@@ -54,6 +54,61 @@ def score_message(message):
 # -----------------------------------------------------------------
 # Step 4: Decide SPAM or SAFE, and explain which words were flagged
 # -----------------------------------------------------------------
-def classify(messsage):
-    if spam_score(messsage) >= THRESHOLD:
+def classify(message):
+    if spam_score(message) >= THRESHOLD:
         return "SPAM"
+    return "SAFE"
+
+
+def explain(message):
+    return [word for word  in tokensize(message) if word in SPAM_WORDS]
+
+
+# -----------------------------------------------------------------
+# Step 5: Test on messages where we already know the right answer
+# -----------------------------------------------------------------
+TEST_MESSAGES = [
+    ("Congratulations! You WON a free iPhone. Click now to claim", "SPAM"),
+    ("URGENT: Verify your account or it will be blocked", "SPAM"),
+    ("Claim your cash prize befor midnight", "SPAM"),
+    ("Hey, are we still meeting at 5?", "SAFE"),
+    ("Your free coding class starts at 5 PM today", "SAFE"),
+    ("Mom says dinner is ready, come down now", "SAFE"),
+    ("WINNER!!! click here for your prize", "SPAM"),
+    ("Limited offer: free cash for new users, claim now", "SPAM"),
+    ("Click the link in the class group to join the free quiz now", "SAFE"),
+    ("Your bank account statement for March is ready", "SAFE") 
+]
+
+
+def run_tests():
+    correct = false_positives = false_negatives = 0
+    for message, expected in TEST_MESSAGES:
+        result = classify(message)
+        if result == expected:
+            correct += 1
+            mark = "OK"
+        elif result == "SPAM":
+            false_positives += 1
+            mark = "FP" # a safe message wrongly blocked
+        else:
+            false_negatives += 1
+            mark = "FN" # a spam that slipped through
+        print (f"{mark} {result} score={spam_score(message):>2} {message}")
+        print(f"\nAccuracy: {correct}/{len(TEST_MESSAGES)}")
+        print("False positives (safe messages blocked): {false_positives}")
+        print("False negatives (spam that got through): {false_negatives}")
+
+
+# -------------------------------------------------------------
+# Step 6: Check any message live
+# -------------------------------------------------------------
+if __name__ == "__main__":
+    run_tests()
+    print("\nType a message to check it, or 'quit to stop.")
+    while True:
+        message = input("\n> ")
+        if message.strip().lower() == "quit":
+            break
+        print(f"{classify(message)} | score: {spam_score(message)} | flagged: {explain(message)}")
+        
